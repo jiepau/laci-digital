@@ -6,10 +6,11 @@
 "display": "standalone",
 "background_color": "#131c1e",
 "theme_color": "#1e4e5f",
+// ... existing code ...
 "orientation": "portrait",
 "icons": [
 {
-"src": "https://cdn-icons-png.flaticon.com/512/3767/3767084.png",
+"src": "icon.png",
 "sizes": "512x512",
 "type": "image/png",
 "purpose": "any maskable"
