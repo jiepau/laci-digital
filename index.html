@@ -1008,6 +1008,94 @@
 
     function toggleCard(el) { el.closest('.card').classList.toggle('open'); }
 
+    function hitungSisaHari(tglStr) {
+      if (!tglStr) return null;
+      const tgl = new Date(tglStr);
+      if (isNaN(tgl.getTime())) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      tgl.setHours(0, 0, 0, 0);
+      return Math.ceil((tgl - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getIconKategori(kat) {
+      const k = (kat || '').toLowerCase();
+      const found = KATEGORI_LIST.find(item => item.key.toLowerCase() === k);
+      return found ? found.icon : '📄';
+    }
+
+    function renderBento() {
+      const grid = document.getElementById('bento-grid');
+      if (!grid) return;
+      grid.innerHTML = KATEGORI_LIST.map(kat => {
+        const jml = semuaDokumen.filter(d => (d.kategori || '').toLowerCase() === kat.key.toLowerCase()).length;
+        return `
+          <div class="bento-card" onclick="bukaKategori('${kat.key}')">
+            <div class="bento-icon">${kat.icon}</div>
+            <div class="bento-info">
+              <h4>${kat.key}</h4>
+              <span>${jml} dokumen</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderKartuDokumen(d) {
+      const sisa = hitungSisaHari(d.tglBerlaku);
+      const icon = getIconKategori(d.kategori);
+      const safeNama = (d.nama || '').replace(/'/g, "\\'");
+      let badgeHtml = `<span class="doc-badge">Seumur Hidup</span>`;
+      let ringHtml = '';
+
+      if (sisa !== null) {
+        let badgeCls = '';
+        let ringColor = 'var(--sage)';
+        let pct = Math.min(100, Math.max(8, Math.round((sisa / 365) * 100)));
+        if (sisa < 0) {
+          badgeCls = 'danger';
+          ringColor = 'var(--danger)';
+          badgeHtml = `<span class="doc-badge danger">Lewat ${Math.abs(sisa)} hari</span>`;
+          pct = 100;
+        } else if (sisa <= 30) {
+          badgeCls = 'danger';
+          ringColor = 'var(--danger)';
+          badgeHtml = `<span class="doc-badge danger">Berakhir ${sisa} hari lagi</span>`;
+        } else if (sisa <= 90) {
+          badgeCls = 'warn';
+          ringColor = 'var(--warn)';
+          badgeHtml = `<span class="doc-badge warn">${d.tglBerlaku}</span>`;
+        } else {
+          badgeHtml = `<span class="doc-badge ${badgeCls}">${d.tglBerlaku}</span>`;
+        }
+        ringHtml = `
+          <div class="countdown-ring" style="--ring-color:${ringColor};--pct:${pct}">
+            <div class="countdown-inner">
+              <strong>${sisa < 0 ? '!' : sisa}</strong>
+              <span>${sisa < 0 ? 'LEWAT' : 'HARI'}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="doc-card">
+          <div class="doc-thumb">${icon}</div>
+          <div class="doc-info">
+            <h4>${d.nama}</h4>
+            <p>${d.pemilik} • ${d.kategori}</p>
+            ${badgeHtml}
+          </div>
+          ${ringHtml}
+          <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+            ${d.linkDokumen ? `<a href="${d.linkDokumen}" target="_blank" class="btn-edit-mini" title="Buka File">📄</a>` : ''}
+            <button class="btn-edit-mini" onclick="editDokumen(${d.rowIndex})" title="Edit">✏️</button>
+            <button class="btn-edit-mini" onclick="mintaHapus('dok', ${d.rowIndex}, '${safeNama}')" title="Hapus" style="color:var(--danger);">🗑️</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderSemua() {
       renderBento();
       renderDokumen();
