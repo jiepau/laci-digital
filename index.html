@@ -196,6 +196,32 @@
     .brand h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
     .brand span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; }
 
+    /* Badge Status Online / Offline */
+    .net-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      background: var(--sage-soft);
+      color: var(--sage);
+      transition: all 0.25s ease;
+    }
+    .net-badge.offline {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .net-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
     .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .icon-btn {
       width: 36px; height: 36px; border-radius: 11px;
@@ -582,12 +608,32 @@
     .nav-item .nav-icon { font-size: 19px; }
     .nav-item.active { color: var(--primary); background: var(--primary-soft); }
     .nav-add {
-      width: 48px; height: 48px; border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      min-width: 50px;
+      min-height: 50px;
+      border-radius: 50%;
       background: linear-gradient(135deg, var(--primary), var(--sage));
-      color: #fff; border: none; font-size: 24px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      border: 3px solid var(--surface);
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 0;
+      margin: 0;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       box-shadow: 0 8px 20px -4px rgba(30, 78, 95, 0.45);
       cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .nav-add:active { transform: scale(0.93); }
+    .nav-add span {
+      display: block;
+      line-height: 1;
+      transform: translateY(-1px);
     }
 
     /* ==================== MODAL & TOAST ==================== */
@@ -683,7 +729,10 @@
           <div class="brand-icon"><img src="icon.png" alt="Logo"></div>
           <div>
             <h2>Laci Digital</h2>
-            <span>Arsip Keluarga Aman</span>
+            <div class="net-badge" id="net-badge">
+              <span class="net-dot"></span>
+              <span id="net-text">Online</span>
+            </div>
           </div>
         </div>
         <div class="header-actions">
@@ -766,7 +815,7 @@
         <span class="nav-icon">📄</span>
         <span>Dokumen</span>
       </button>
-      <button class="nav-add" onclick="bukaModal()" title="Tambah Data">＋</button>
+      <button class="nav-add" onclick="bukaModal()" title="Tambah Data"><span>+</span></button>
       <button class="nav-item" data-tab="mendesak" onclick="bukaTabMendesak()">
         <span class="nav-icon">⏱️</span>
         <span>Mendesak</span>
@@ -970,6 +1019,28 @@
     let editDokRow = null;
     let editAnggotaRow = null;
     let targetHapus = null;
+
+    // Update badge status koneksi Online / Offline secara real-time
+    function updateStatusKoneksi() {
+      const badge = document.getElementById('net-badge');
+      const text = document.getElementById('net-text');
+      if (!badge || !text) return;
+      if (navigator.onLine) {
+        badge.classList.remove('offline');
+        text.textContent = 'Online';
+      } else {
+        badge.classList.add('offline');
+        text.textContent = 'Offline';
+      }
+    }
+    window.addEventListener('online', () => {
+      updateStatusKoneksi();
+      tampilkanToast('Kembali online!');
+    });
+    window.addEventListener('offline', () => {
+      updateStatusKoneksi();
+      tampilkanToast('Mode offline aktif (data cache)');
+    });
 
     const KATEGORI_LIST = [
       { key: 'Identitas', icon: '🪪' },
@@ -1729,6 +1800,7 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+      updateStatusKoneksi();
       mulaiJamLive();
       const savedPin = localStorage.getItem('laci_session_pin');
       if (savedPin) {
