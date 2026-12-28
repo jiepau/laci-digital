@@ -577,6 +577,7 @@
         </div>
         <div class="header-actions">
           <button class="icon-btn" id="btn-theme" onclick="toggleTheme()" title="Mode Gelap/Terang">🌙</button>
+          <button class="icon-btn" onclick="bukaPengaturan()" title="Pengaturan">⚙️</button>
           <button class="icon-btn" onclick="kunciLagi()" title="Kunci Aplikasi">🔒</button>
         </div>
       </div>
@@ -689,6 +690,11 @@
           <label>Link Scan Dokumen (Google Drive)</label>
           <input type="url" id="d-link" placeholder="https://drive.google.com/...">
         </div>
+        <div class="form-group">
+          <label>Atau Upload Foto / PDF dari HP</label>
+          <input type="file" id="d-file" accept="image/*,application/pdf" onchange="handleUploadFile(event)" style="padding:8px;">
+          <small id="upload-status" style="font-size:11px;color:var(--sage);display:block;margin-top:4px;"></small>
+        </div>
         <button type="submit" class="btn-submit-form" id="btn-simpan-dok">Simpan Dokumen</button>
       </form>
 
@@ -697,45 +703,45 @@
         <div class="form-group">
           <label>Nama Lengkap *</label>
           <input type="text" id="f-nama" required placeholder="Contoh: Siti Aminah">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Hubungan *</label>
-            <select id="f-hubungan" required>
-              <option value="Suami">Suami</option>
-              <option value="Istri">Istri</option>
-              <option value="Anak">Anak</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Gol. Darah</label>
-            <select id="f-goldarah">
-              <option value="-">-</option>
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="AB">AB</option>
-              <option value="O">O</option>
-            </select>
-          </div>
+  <!-- MODAL PENGATURAN -->
+  <div class="modal-overlay" id="modal-pengaturan">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Pengaturan Aplikasi</h3>
+        <button class="btn-close" onclick="tutupPengaturan()">✕</button>
+      </div>
+      <form onsubmit="simpanPengaturan(event)">
+        <div class="form-group">
+          <label>Nama Keluarga</label>
+          <input type="text" id="set-nama" required placeholder="Contoh: Keluarga Budi Santoso">
         </div>
         <div class="form-group">
-          <label>NIK (16 Digit)</label>
-          <input type="text" id="f-nik" inputmode="numeric" placeholder="3171...">
+          <label>Nomor Kartu Keluarga (No. KK)</label>
+          <input type="text" id="set-nokk" inputmode="numeric" placeholder="3171...">
         </div>
         <div class="form-group">
-          <label>No. BPJS</label>
-          <input type="text" id="f-bpjs" inputmode="numeric" placeholder="0001...">
+          <label>Email Pengingat Otomatis (Opsional)</label>
+          <input type="email" id="set-email" placeholder="contoh@gmail.com">
         </div>
         <div class="form-group">
-          <label>Tanggal Lahir</label>
-          <input type="text" id="f-tgl" placeholder="DD/MM/YYYY">
+          <label>Ganti PIN Baru (4 Digit, kosongkan jika tidak ganti)</label>
+          <input type="password" id="set-pin" maxlength="4" inputmode="numeric" placeholder="****">
         </div>
-        <div class="form-group">
-          <label>Link Scan Dokumen (Google Drive)</label>
-          <input type="url" id="f-link" placeholder="https://drive.google.com/...">
-        </div>
-        <button type="submit" class="btn-submit-form" id="btn-simpan">Simpan Anggota</button>
+        <button type="submit" class="btn-submit-form" id="btn-simpan-set">Simpan Pengaturan</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS -->
+  <div class="install-popup" id="modal-hapus">
+    <div class="install-card">
+      <div style="font-size:36px;">🗑️</div>
+      <h3>Hapus Data?</h3>
+      <p id="hapus-desc">Data yang dihapus tidak bisa dikembalikan.</p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-action btn-edit-action" style="padding:12px;" onclick="tutupHapus()">Batal</button>
+        <button class="btn-action" style="background:var(--danger);color:#fff;padding:12px;" id="btn-konfirmasi-hapus" onclick="eksekusiHapus()">Hapus</button>
+      </div>
     </div>
   </div>
 
@@ -758,7 +764,7 @@
 
   <script>
     // TEMPEL LINK WEB APP GOOGLE APPS SCRIPT KAMU DI SINI (yang berakhiran /exec)
-    const API_URL = 'https://script.google.com/macros/s/AKfycbz8GKnn2Nk_6E7genP42OTkLZnCbxO5JmjlRGA7bdSSG0PJlZixriHFpZxLiZ6w6K-sXw/exec';
+    const API_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_KAMU';
 
     let pinSaatIni = '';
     let semuaData = [];
@@ -768,6 +774,7 @@
     let isCheckingPin = false;
     let editDokRow = null;
     let editAnggotaRow = null;
+    let targetHapus = null;
 
     const KATEGORI_LIST = [
       { key: 'Identitas', icon: '🪪' },
@@ -937,7 +944,10 @@
             <p>${dok.pemilik} · ${dok.kategori}</p>
             ${badgeHtml}
           </div>
-          <button class="btn-edit-mini" onclick="editDokumen(${dok.rowIndex})" title="Edit Dokumen">✏️</button>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <button class="btn-edit-mini" onclick="editDokumen(${dok.rowIndex})" title="Edit">✏️</button>
+            <button class="btn-edit-mini" onclick="mintaHapus('dok', ${dok.rowIndex}, '${(dok.nama || '').replace(/'/g, "\\'")}')" title="Hapus">🗑️</button>
+          </div>
           ${ringHtml}
         </div>
       `;
@@ -1084,8 +1094,9 @@
               </div>
             </div>
             <div class="card-actions">
-              ${item.linkDokumen ? `<a href="${item.linkDokumen}" target="_blank" class="btn-action btn-drive">📄 Buka Dokumen</a>` : ''}
+              ${item.linkDokumen ? `<a href="${item.linkDokumen}" target="_blank" class="btn-action btn-drive">📄 Buka</a>` : ''}
               <button class="btn-action btn-edit-action" onclick="editAnggota(${item.rowIndex})">✏️ Edit</button>
+              <button class="btn-action btn-edit-action" onclick="mintaHapus('kel', ${item.rowIndex}, '${safeNama}')" style="color:var(--danger);">🗑️</button>
               <button class="btn-action btn-wa" onclick="kirimWA('${safeNama}', '${item.nik}', '${infoKeluarga.noKK}', '${item.bpjs}', '${safeLink}')">💬 WA</button>
             </div>
           </div>
@@ -1207,6 +1218,103 @@
           btn.textContent = 'Simpan Anggota'; btn.disabled = false;
           tampilkanToast('Gagal terhubung ke server.');
         });
+    }
+
+    // ==================== PENGATURAN, HAPUS & UPLOAD ====================
+    function bukaPengaturan() {
+      document.getElementById('set-nama').value = infoKeluarga.namaKeluarga || '';
+      document.getElementById('set-nokk').value = infoKeluarga.noKK || '';
+      document.getElementById('set-email').value = infoKeluarga.emailPengingat || '';
+      document.getElementById('set-pin').value = '';
+      document.getElementById('modal-pengaturan').classList.add('open');
+    }
+    function tutupPengaturan() {
+      document.getElementById('modal-pengaturan').classList.remove('open');
+    }
+    function simpanPengaturan(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-set');
+      btn.textContent = 'Menyimpan...'; btn.disabled = true;
+      const payload = {
+        namaKeluarga: document.getElementById('set-nama').value,
+        noKK: document.getElementById('set-nokk').value,
+        emailPengingat: document.getElementById('set-email').value,
+        pin: document.getElementById('set-pin').value
+      };
+      callAPI('updatePengaturan', { payload })
+        .then(res => {
+          btn.textContent = 'Simpan Pengaturan'; btn.disabled = false;
+          if (res.status) {
+            infoKeluarga = res.infoKeluarga;
+            document.getElementById('kk-nama').textContent = infoKeluarga.namaKeluarga;
+            document.getElementById('kk-nomor').textContent = infoKeluarga.noKK || '-';
+            tutupPengaturan();
+            tampilkanToast(res.pesan);
+          } else tampilkanToast(res.pesan);
+        })
+        .catch(() => {
+          btn.textContent = 'Simpan Pengaturan'; btn.disabled = false;
+          tampilkanToast('Gagal menyimpan pengaturan.');
+        });
+    }
+
+    function mintaHapus(tipe, rowIndex, nama) {
+      targetHapus = { tipe, rowIndex };
+      document.getElementById('hapus-desc').textContent = `Yakin ingin menghapus "${nama}"?`;
+      document.getElementById('modal-hapus').classList.add('show');
+    }
+    function tutupHapus() {
+      targetHapus = null;
+      document.getElementById('modal-hapus').classList.remove('show');
+    }
+    function eksekusiHapus() {
+      if (!targetHapus) return;
+      const btn = document.getElementById('btn-konfirmasi-hapus');
+      btn.textContent = 'Menghapus...'; btn.disabled = true;
+      const action = targetHapus.tipe === 'dok' ? 'hapusDokumen' : 'hapusAnggota';
+      callAPI(action, { rowIndex: targetHapus.rowIndex })
+        .then(res => {
+          btn.textContent = 'Hapus'; btn.disabled = false;
+          tutupHapus();
+          if (res.status) {
+            if (targetHapus.tipe === 'dok') {
+              semuaDokumen = res.dokumen || [];
+              renderBento(); renderDokumen();
+            } else {
+              semuaData = res.data || [];
+              tampilkanData(semuaData);
+            }
+            tampilkanToast(res.pesan);
+          } else tampilkanToast(res.pesan);
+        })
+        .catch(() => {
+          btn.textContent = 'Hapus'; btn.disabled = false;
+          tampilkanToast('Gagal menghapus data.');
+        });
+    }
+
+    function handleUploadFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('upload-status');
+      statusEl.textContent = 'Mengunggah ke Google Drive...';
+      const reader = new FileReader();
+      reader.onload = function() {
+        const base64 = reader.result.split(',')[1];
+        callAPI('uploadFile', { payload: { fileName: file.name, mimeType: file.type, base64 } })
+          .then(res => {
+            if (res.status) {
+              document.getElementById('d-link').value = res.url;
+              statusEl.textContent = '✅ Berhasil diunggah! Link otomatis terisi.';
+            } else {
+              statusEl.textContent = '❌ ' + res.pesan;
+            }
+          })
+          .catch(() => {
+            statusEl.textContent = '❌ Gagal mengunggah file.';
+          });
+      };
+      reader.readAsDataURL(file);
     }
 
     function tutupPopupInstall() {
