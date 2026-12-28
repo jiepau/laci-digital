@@ -1,5 +1,5 @@
-// Nama cache untuk mode offline Laci Digital
-const CACHE_NAME = 'laci-digital-v1';
+// Nama cache untuk mode offline Laci Digital (naikkan angka versi jika ingin paksa refresh cache)
+const CACHE_NAME = 'laci-digital-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -15,7 +15,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activate: bersihkan cache versi lama jika ada
+// Activate: bersihkan cache versi lama (v1) otomatis
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -27,13 +27,29 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch: gunakan strategi Network First untuk API, Cache First untuk tampilan
+// Fetch: Network First untuk HTML (selalu ambil versi terbaru saat online),
+// dan fallback ke Cache saat offline
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  // Jangan cache request POST / API Google Apps Script
   if (req.method !== 'GET' || req.url.includes('script.google.com')) {
     return;
   }
+
+  // Untuk halaman utama (HTML), utamakan ambil dari internet dulu
+  if (req.mode === 'navigate' || req.url.includes('index.html')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const resClone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Untuk aset statis (ikon, manifest), gunakan Cache First
   event.respondWith(
     caches.match(req).then((cached) => {
       return (
