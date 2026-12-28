@@ -616,6 +616,13 @@
           <span id="judul-dokumen">Semua Dokumen</span>
           <button id="btn-reset-kat" style="display:none;" onclick="resetFilterKategori()">Reset filter</button>
         </div>
+        <div id="ringkasan-biaya" class="kk-banner" style="display:none;margin-bottom:12px;">
+          <div class="kk-banner-info">
+            <span>Estimasi Biaya (≤ 30 Hari)</span>
+            <div class="kk-banner-num" id="total-biaya-text">Rp 0</div>
+          </div>
+          <span style="font-size:24px;">💳</span>
+        </div>
         <div id="dokumen-container"></div>
       </section>
 
@@ -683,12 +690,19 @@
               <option value="Kesehatan">Kesehatan</option>
               <option value="Pendidikan">Pendidikan</option>
               <option value="Sertifikat">Sertifikat</option>
+              <option value="Aset & Tagihan">Aset & Tagihan</option>
             </select>
           </div>
         </div>
-        <div class="form-group">
-          <label>Berlaku Sampai (Kosongkan jika seumur hidup)</label>
-          <input type="date" id="d-tgl">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Berlaku / Jatuh Tempo</label>
+            <input type="date" id="d-tgl">
+          </div>
+          <div class="form-group">
+            <label>Estimasi Biaya (Rp)</label>
+            <input type="number" id="d-biaya" inputmode="numeric" placeholder="250000">
+          </div>
         </div>
         <div class="form-group">
           <label>Link Scan Dokumen (Google Drive)</label>
@@ -828,15 +842,14 @@
       { key: 'Kendaraan', icon: '🚗' },
       { key: 'Kesehatan', icon: '🩺' },
       { key: 'Pendidikan', icon: '🎓' },
-      { key: 'Sertifikat', icon: '📜' }
+      { key: 'Sertifikat', icon: '📜' },
+      { key: 'Aset & Tagihan', icon: '💳' }
     ];
 
-    // Tema Gelap/Terang
-    function toggleTheme() {
-      document.body.classList.toggle('dark');
-      const isDark = document.body.classList.contains('dark');
-      document.getElementById('btn-theme').textContent = isDark ? '☀️' : '🌙';
-      localStorage.setItem('laci_theme', isDark ? 'dark' : 'light');
+    function formatRupiah(angka) {
+      const num = parseInt(String(angka || '').replace(/\D/g, ''), 10);
+      if (!num || isNaN(num)) return '';
+      return 'Rp ' + num.toLocaleString('id-ID');
     }
     if (localStorage.getItem('laci_theme') === 'dark') {
       document.body.classList.add('dark');
@@ -885,12 +898,40 @@
       return await res.json();
     }
 
-    function bukaKunci() {
+    function simpanCacheLokal() {
+      try {
+        localStorage.setItem('laci_cache_data', JSON.stringify({
+          data: semuaData,
+          dokumen: semuaDokumen,
+          infoKeluarga: infoKeluarga
+        }));
+      } catch (e) {}
+    }
+
+    function muatCacheLokal() {
+      try {
+        const raw = localStorage.getItem('laci_cache_data');
+        if (!raw) return false;
+        const cache = JSON.parse(raw);
+        semuaData = cache.data || [];
+        semuaDokumen = cache.dokumen || [];
+        if (cache.infoKeluarga) {
+          infoKeluarga = cache.infoKeluarga;
+          document.getElementById('kk-nama').textContent = infoKeluarga.namaKeluarga;
+          document.getElementById('kk-nomor').textContent = infoKeluarga.noKK || '-';
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function bukaKunci(silent = false) {
       const errEl = document.getElementById('pin-error');
       const dotsWrap = document.getElementById('pin-dots');
       if (!pinSaatIni) return;
       isCheckingPin = true;
-      errEl.textContent = 'Memeriksa PIN...';
+      if (!silent) errEl.textContent = 'Memeriksa PIN...';
 
       callAPI('cekPin', { pin: pinSaatIni })
         .then(function(res) {
@@ -904,6 +945,7 @@
               document.getElementById('kk-nama').textContent = infoKeluarga.namaKeluarga;
               document.getElementById('kk-nomor').textContent = infoKeluarga.noKK || '-';
             }
+            simpanCacheLokal();
             setGreeting();
             document.getElementById('lock-screen').style.display = 'none';
             document.getElementById('app-screen').style.display = 'block';
@@ -912,6 +954,10 @@
             updateDots();
             renderSemua();
           } else {
+            localStorage.removeItem('laci_session_pin');
+            localStorage.removeItem('laci_cache_data');
+            document.getElementById('app-screen').style.display = 'none';
+            document.getElementById('lock-screen').style.display = 'flex';
             errEl.textContent = res.pesan || 'PIN salah, silakan coba lagi.';
             updateDots(true);
             dotsWrap.classList.remove('shake');
@@ -922,7 +968,9 @@
         })
         .catch(function() {
           isCheckingPin = false;
-          errEl.textContent = 'Gagal terhubung ke server. Cek API_URL.';
+          if (!silent) {
+            errEl.textContent = 'Gagal terhubung ke server. Cek API_URL.';
+          }
           pinSaatIni = '';
           updateDots();
         });
@@ -930,6 +978,7 @@
 
     function kunciLagi() {
       localStorage.removeItem('laci_session_pin');
+      localStorage.removeItem('laci_cache_data');
       semuaData = [];
       semuaDokumen = [];
       document.getElementById('search-input').value = '';
@@ -996,6 +1045,21 @@
         if (sb === null) return -1;
         return sa - sb;
       });
+
+      const ringkasanEl = document.getElementById('ringkasan-biaya');
+      if (ringkasanEl) {
+        if (modeMendesakOnly) {
+          const totalBiaya = list.reduce((sum, d) => {
+            const sisa = hitungSisaHari(d.tglBerlaku);
+            const nom = parseInt(String(d.biaya || '').replace(/\D/g, ''), 10) || 0;
+            return (sisa !== null && sisa <= 30) ? sum + nom : sum;
+          }, 0);
+          document.getElementById('total-biaya-text').textContent = formatRupiah(totalBiaya) || 'Rp 0';
+          ringkasanEl.style.display = 'flex';
+        } else {
+          ringkasanEl.style.display = 'none';
+        }
+      }
 
       const html = list.length ? list.map(renderKartuDokumen).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);padding:26px;">Belum ada dokumen di kategori ini.</div>';
       document.getElementById('dokumen-container').innerHTML = html;
@@ -1085,7 +1149,7 @@
           <div class="doc-thumb">${icon}</div>
           <div class="doc-info">
             <h4>${d.nama}</h4>
-            <p>${d.pemilik} • ${d.kategori}</p>
+            <p>${d.pemilik} • ${d.kategori}${d.biaya ? ' • ' + formatRupiah(d.biaya) : ''}</p>
             ${badgeHtml}
           </div>
           ${ringHtml}
@@ -1214,6 +1278,7 @@
       document.getElementById('d-pemilik').value = dok.pemilik || '';
       document.getElementById('d-kategori').value = dok.kategori || 'Identitas';
       document.getElementById('d-tgl').value = dok.tglBerlaku || '';
+      document.getElementById('d-biaya').value = dok.biaya || '';
       document.getElementById('d-link').value = dok.linkDokumen || '';
       document.getElementById('btn-simpan-dok').textContent = 'Simpan Perubahan';
       document.getElementById('modal-tambah').classList.add('open');
@@ -1245,6 +1310,7 @@
         pemilik: document.getElementById('d-pemilik').value,
         kategori: document.getElementById('d-kategori').value,
         tglBerlaku: document.getElementById('d-tgl').value,
+        biaya: document.getElementById('d-biaya').value,
         linkDokumen: document.getElementById('d-link').value
       };
 
@@ -1412,8 +1478,14 @@
     window.addEventListener('load', function() {
       const savedPin = localStorage.getItem('laci_session_pin');
       if (savedPin) {
+        if (muatCacheLokal()) {
+          setGreeting();
+          document.getElementById('lock-screen').style.display = 'none';
+          document.getElementById('app-screen').style.display = 'block';
+          renderSemua();
+        }
         pinSaatIni = savedPin;
-        bukaKunci();
+        bukaKunci(true);
       }
       const sudahLihat = localStorage.getItem('laci_install_seen');
       if (!sudahLihat) {
