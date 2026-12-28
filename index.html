@@ -1024,7 +1024,8 @@
         2. Pilih <b>Tambahkan ke layar utama</b> (<i>Add to Home Screen</i>).<br>
         3. Ketuk <b>Tambahkan</b>.
       </div>
-      <button class="btn-submit-form" style="margin-top:0;" onclick="tutupPopupInstall()">Mengerti</button>
+      <button type="button" class="btn-submit-form" id="btn-install-now" style="display:none;margin-top:0;margin-bottom:8px;background:var(--sage);" onclick="jalankanInstallPWA()">📲 Install Sekarang</button>
+      <button type="button" class="btn-submit-form" id="btn-install-dismiss" style="margin-top:0;" onclick="tutupPopupInstall()">Mengerti</button>
     </div>
   </div>
 
@@ -1043,6 +1044,42 @@
     let editDokRow = null;
     let editAnggotaRow = null;
     let targetHapus = null;
+    let deferredInstallPrompt = null;
+
+    // Tangkap event install otomatis PWA (Chrome / Edge / Android)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btnNow = document.getElementById('btn-install-now');
+      const btnDismiss = document.getElementById('btn-install-dismiss');
+      const stepText = document.getElementById('install-step-text');
+      if (btnNow && btnDismiss) {
+        btnNow.style.display = 'block';
+        btnDismiss.textContent = 'Nanti Saja';
+        btnDismiss.style.background = 'var(--surface-alt)';
+        btnDismiss.style.color = 'var(--text)';
+      }
+      if (stepText) {
+        stepText.innerHTML = 'Ketuk tombol <b>Install Sekarang</b> di bawah untuk memasang aplikasi langsung ke layar utama HP kamu.';
+      }
+    });
+
+    async function jalankanInstallPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      tutupPopupInstall();
+      if (outcome === 'accepted') {
+        tampilkanToast('Laci Digital sedang dipasang!');
+      }
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      tutupPopupInstall();
+      tampilkanToast('Aplikasi berhasil terpasang!');
+    });
 
     // Update badge status koneksi Online / Offline secara real-time
     function updateStatusKoneksi() {
@@ -1838,7 +1875,8 @@
         bukaKunci(true);
       }
       const sudahLihat = localStorage.getItem('laci_install_seen');
-      if (!sudahLihat) {
+      const sudahTerpasang = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (!sudahLihat && !sudahTerpasang) {
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         if (isIOS) {
           document.getElementById('install-step-text').innerHTML =
