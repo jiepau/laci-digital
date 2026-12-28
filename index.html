@@ -819,7 +819,8 @@
             <select id="f-hubungan">
               <option value="Suami">Suami</option>
               <option value="Istri">Istri</option>
-              <option value="Anak">Anak</option>
+              <option value="Anak Laki-laki">Anak Laki-laki</option>
+              <option value="Anak Perempuan">Anak Perempuan</option>
             </select>
           </div>
           <div class="form-group">
@@ -923,7 +924,7 @@
 
   <script>
     // TEMPEL LINK WEB APP GOOGLE APPS SCRIPT KAMU DI SINI (yang berakhiran /exec)
-    const API_URL = 'https://script.google.com/macros/s/AKfycbz8GKnn2Nk_6E7genP42OTkLZnCbxO5JmjlRGA7bdSSG0PJlZixriHFpZxLiZ6w6K-sXw/exec';
+    const API_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_KAMU';
 
     let pinSaatIni = '';
     let semuaData = [];
@@ -1243,6 +1244,8 @@
       const role = (hubungan || '').toLowerCase();
       if (role.includes('suami') || role.includes('ayah')) return { emoji: '👨', cls: 'avatar-suami' };
       if (role.includes('istri') || role.includes('ibu')) return { emoji: '👩', cls: 'avatar-istri' };
+      if (role.includes('perempuan') || role.includes('putri') || role.includes('cewek')) return { emoji: '👧', cls: 'avatar-istri' };
+      if (role.includes('laki') || role.includes('putra') || role.includes('cowok')) return { emoji: '👦', cls: 'avatar-suami' };
       return { emoji: '🧒', cls: 'avatar-anak' };
     }
 
