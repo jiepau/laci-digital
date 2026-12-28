@@ -177,11 +177,18 @@
     }
 
     .header-top {
+      position: sticky;
+      top: 0;
+      z-index: 25;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 12px;
+      margin: -14px -14px 12px;
+      padding: 14px 14px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -579,9 +586,21 @@
     .btn-wa { background: var(--sage-soft); color: var(--sage); }
 
     /* ==================== FLOATING BOTTOM NAVIGATION ==================== */
+    .bottom-nav-dock {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      height: 82px;
+      background: linear-gradient(to top, var(--bg) 70%, transparent 100%);
+      pointer-events: none;
+      z-index: 29;
+    }
     .bottom-nav {
       position: fixed;
-      bottom: 10px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 20px);
@@ -806,6 +825,7 @@
     </main>
 
     <!-- FLOATING BOTTOM NAVIGATION (5 ITEM SIMETRIS, TOMBOL + DI TENGAH) -->
+    <div class="bottom-nav-dock"></div>
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="beranda" onclick="pindahTab('beranda')">
         <span class="nav-icon">🏠</span>
