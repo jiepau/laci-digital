@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1e4e5f">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3767/3767084.png">
+  <title>Laci Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Tema Terang (Adem: Sage & Slate-Teal) */
+    :root {
+      --bg: #f1f5f3;
+      --surface: #ffffff;
+      --surface-alt: #e9efec;
+      --text: #1c2b2d;
+      --text-muted: #5c7072;
+      --primary: #1e4e5f;
+      --primary-dark: #153946;
+      --primary-soft: #e3eff2;
+      --sage: #2e7d6f;
+      --sage-soft: #e1f2ee;
+      --warn: #c27803;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --border: #d8e2de;
+      --radius: 20px;
+      --shadow: 0 8px 24px -8px rgba(30, 78, 95, 0.1);
+      --nav-bg: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Tema Gelap (Adem & Tidak Silau) */
+    body.dark {
+      --bg: #131c1e;
+      --surface: #1b2629;
+      --surface-alt: #243236;
+      --text: #e6eeec;
+      --text-muted: #8fa3a0;
+      --primary: #63a4b8;
+      --primary-dark: #4b8a9e;
+      --primary-soft: #21373e;
+      --sage: #5eb09f;
+      --sage-soft: #1f3833;
+      --warn: #e5a93c;
+      --warn-soft: #3a2f1a;
+      --danger: #e06c6c;
+      --danger-soft: #3d2222;
+      --border: #2a3a3e;
+      --shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.45);
+      --nav-bg: rgba(27, 38, 41, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* ==================== LAYAR KUNCI PIN ==================== */
+    #lock-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+      background: radial-gradient(circle at top right, #235361, #131f22 70%);
+      color: #f1f5f3;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 350px;
+      background: rgba(27, 38, 41, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 28px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+    }
+
+    .lock-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 16px;
+      background: linear-gradient(135deg, #3b8091, #1e4e5f);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 10px 25px rgba(30, 78, 95, 0.45);
+    }
+
+    .lock-card h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+    .lock-card p { margin: 0 0 24px; font-size: 13px; color: #9db0ad; }
+
+    .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      transition: all 0.2s ease;
+    }
+    .pin-dot.filled {
+      background: #7ec4b6; border-color: #7ec4b6;
+      transform: scale(1.15); box-shadow: 0 0 12px rgba(126, 196, 182, 0.7);
+    }
+    .pin-dot.error {
+      background: #e06c6c; border-color: #e06c6c;
+      box-shadow: 0 0 14px rgba(224, 108, 108, 0.85);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-dots.shake { animation: shake 0.4s ease; }
+
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .num-btn {
+      height: 58px; border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f1f5f3; font-size: 22px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .num-btn:active { background: rgba(255, 255, 255, 0.18); transform: scale(0.95); }
+    .num-btn.action-btn { font-size: 15px; color: #b8c7c4; background: transparent; border-color: transparent; }
+    #pin-error { min-height: 20px; font-size: 13px; color: #f2a2a2; font-weight: 500; }
+
+    /* ==================== LAYAR UTAMA ==================== */
+    #app-screen {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 100px;
+      position: relative;
+    }
+
+    .app-header {
+      width: 100%;
+      padding: 14px 12px 8px;
+    }
+
+    .app-header {
+      width: 100%;
+      padding: 14px 14px 8px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 38px; height: 38px; flex-shrink: 0;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 6px 14px -4px rgba(30, 78, 95, 0.35);
+    }
+    .brand h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow);
+    }
+
+    .search-box { position: relative; margin-bottom: 12px; width: 100%; }
+    .search-box input {
+      width: 100%; padding: 11px 14px 11px 38px;
+      border-radius: 13px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 13px;
+      color: var(--text); outline: none; box-shadow: var(--shadow);
+    }
+    .search-box::before {
+      content: "🔍"; position: absolute; left: 12px; top: 50%;
+      transform: translateY(-50%); font-size: 13px; opacity: 0.7;
+    }
+
+    .greeting { margin: 4px 2px 10px; }
+    .greeting span { font-size: 12px; color: var(--text-muted); font-weight: 500; display: block; }
+    .greeting h3 { margin: 2px 0 0; font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
+
+    .container { width: 100%; margin: 0 auto; padding: 0 12px; }
+
+    /* Sembunyikan tab yang tidak aktif agar tidak menumpuk ke bawah */
+    .tab-view { display: none; width: 100%; }
+    .tab-view.active { display: block; }
+
+    /* ==================== KARTU NO KK ==================== */
+    .kk-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, #2b6b78 100%);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 24px -10px rgba(30, 78, 95, 0.35);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      width: 100%;
+    }
+    .kk-banner-info { min-width: 0; flex: 1; }
+    .kk-banner-info span {
+      display: block; font-size: 10px; font-weight: 700;
+      opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px;
+    }
+    .kk-banner-num { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; word-break: break-all; }
+    .btn-copy-light {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff; padding: 7px 12px; border-radius: 10px;
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* ==================== BENTO GRID KATEGORI (ALA ARGA) ==================== */
+    .section-title {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 4px 2px 10px; font-size: 13px; font-weight: 800; color: var(--text);
+    }
+    .section-title button {
+      background: none; border: none; color: var(--sage);
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; white-space: nowrap;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s ease;
+    }
+    .bento-card:active { transform: scale(0.97); }
+    .bento-icon {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--primary-soft); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .bento-info { min-width: 0; }
+    .bento-card h4 { margin: 0 0 2px; font-size: 13px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bento-card span { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+    /* ==================== KARTU MENDESAK (ALA BERKASKU) ==================== */
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 10px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .btn-edit-mini {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .btn-edit-action { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+    .install-popup {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 25, 0.65);
+      backdrop-filter: blur(5px);
+      z-index: 90;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .install-popup.show { display: flex; }
+    .install-card {
+      background: var(--surface);
+      color: var(--text);
+      width: 100%;
+      max-width: 340px;
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+    }
+    .install-card h3 { margin: 8px 0 6px; font-size: 18px; font-weight: 800; }
+    .install-card p { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .install-step {
+      background: var(--surface-alt);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+      text-align: left;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    .doc-thumb {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: var(--surface-alt);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-info h4 { margin: 0 0 2px; font-size: 15px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc-info p { margin: 0 0 6px; font-size: 12px; color: var(--text-muted); }
+    .doc-badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 99px;
+      background: var(--sage-soft); color: var(--sage);
+    }
+    .doc-badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .doc-badge.danger { background: var(--danger-soft); color: var(--danger); }
+
+    .countdown-ring {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: conic-gradient(var(--ring-color, var(--sage)) calc(var(--pct, 100) * 1%), var(--surface-alt) 0);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .countdown-inner {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: var(--surface);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1.05;
+    }
+    .countdown-inner strong { font-size: 13px; font-weight: 800; color: var(--text); }
+    .countdown-inner span { font-size: 8px; color: var(--text-muted); font-weight: 600; }
+
+    /* ==================== KARTU KELUARGA (DROPDOWN) ==================== */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+    .card-header-right { display: flex; align-items: center; gap: 8px; }
+    .chevron { font-size: 11px; color: var(--text-muted); transition: transform 0.25s ease; }
+    .card.open .chevron { transform: rotate(180deg); }
+    .card-body { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
+    .card.open .card-body { display: block; animation: fadeIn 0.2s ease; }
+
+    .profile-info { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 46px; height: 46px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 25px;
+    }
+    .avatar-suami { background: #dceef2; }
+    .avatar-istri { background: #f2e4ea; }
+    .avatar-anak { background: #f2ecdc; }
+    body.dark .avatar-suami { background: #21373e; }
+    body.dark .avatar-istri { background: #3b2a32; }
+    body.dark .avatar-anak { background: #3a3423; }
+
+    .card-name { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+    .card-sub { font-size: 12px; color: var(--text-muted); }
+    .badge {
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 10px; font-weight: 700; padding: 5px 10px;
+      border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+
+    .data-grid { background: var(--surface-alt); border-radius: 14px; padding: 4px 14px; }
+    .data-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .data-row:last-child { border-bottom: none; }
+    .data-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 2px; }
+    .data-val { font-size: 14px; font-weight: 700; color: var(--text); }
+    .btn-copy {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .card-actions { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-action {
+      flex: 1; text-align: center; padding: 11px 12px; border-radius: 12px;
+      font-size: 13px; font-weight: 700; text-decoration: none; border: none;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-drive { background: var(--primary-soft); color: var(--primary); }
+    .btn-wa { background: var(--sage-soft); color: var(--sage); }
+
+    /* ==================== FLOATING BOTTOM NAVIGATION ==================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 440px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+      z-index: 30;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 11px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; padding: 6px 10px; border-radius: 14px;
+      transition: all 0.2s ease;
+    }
+    .nav-item .nav-icon { font-size: 19px; }
+    .nav-item.active { color: var(--primary); background: var(--primary-soft); }
+    .nav-add {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--sage));
+      color: #fff; border: none; font-size: 24px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 20px -4px rgba(30, 78, 95, 0.45);
+      cursor: pointer;
+    }
+
+    /* ==================== MODAL & TOAST ==================== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15, 23, 25, 0.55); backdrop-filter: blur(4px);
+      z-index: 50; align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: var(--surface); width: 100%; max-width: 520px;
+      max-height: 90vh; overflow-y: auto;
+      border-top-left-radius: 26px; border-top-right-radius: 26px;
+      padding: 22px 20px 30px; animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .btn-close { background: var(--surface-alt); color: var(--text); border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+
+    .modal-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--surface-alt); padding: 4px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .switch-btn {
+      padding: 9px; border: none; border-radius: 9px;
+      background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .switch-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg);
+      font-size: 14px; color: var(--text); outline: none;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-submit-form {
+      width: 100%; margin-top: 10px; padding: 14px; border: none;
+      border-radius: 14px; background: var(--primary); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+
+    #toast {
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
+      background: #1c2b2d; color: #f1f5f3; padding: 10px 20px; border-radius: 99px;
+      font-size: 13px; font-weight: 600; display: none; z-index: 100;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR KUNCI PIN -->
+  <div id="lock-screen">
+    <div class="lock-card">
+      <div class="lock-icon">🗂️</div>
+      <h1>Laci Digital</h1>
+      <p>Masukkan 4 digit PIN untuk membuka</p>
+
+      <div class="pin-dots" id="pin-dots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <div class="numpad">
+        <button class="num-btn" onclick="tekanAngka('1')">1</button>
+        <button class="num-btn" onclick="tekanAngka('2')">2</button>
+        <button class="num-btn" onclick="tekanAngka('3')">3</button>
+        <button class="num-btn" onclick="tekanAngka('4')">4</button>
+        <button class="num-btn" onclick="tekanAngka('5')">5</button>
+        <button class="num-btn" onclick="tekanAngka('6')">6</button>
+        <button class="num-btn" onclick="tekanAngka('7')">7</button>
+        <button class="num-btn" onclick="tekanAngka('8')">8</button>
+        <button class="num-btn" onclick="tekanAngka('9')">9</button>
+        <button class="num-btn action-btn" onclick="hapusAngka()">⌫</button>
+        <button class="num-btn" onclick="tekanAngka('0')">0</button>
+        <button class="num-btn action-btn" onclick="resetPin()" title="Reset">↺</button>
+      </div>
+
+      <div id="pin-error"></div>
+    </div>
+  </div>
+
+  <!-- LAYAR UTAMA APLIKASI -->
+  <div id="app-screen">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">🗂️</div>
+          <div>
+            <h2>Laci Digital</h2>
+            <span>Arsip Keluarga Aman</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btn-theme" onclick="toggleTheme()" title="Mode Gelap/Terang">🌙</button>
+          <button class="icon-btn" onclick="kunciLagi()" title="Kunci Aplikasi">🔒</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Cari dokumen, nama, atau NIK..." oninput="filterSemua()">
+      </div>
+
+      <div class="greeting">
+        <span id="greeting-time">Selamat datang</span>
+        <h3 id="kk-nama">Keluarga</h3>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: BERANDA (HANYA KK & KATEGORI DOKUMEN) -->
+      <section class="tab-view active" id="tab-beranda">
+        <div class="kk-banner">
+          <div class="kk-banner-info">
+            <span>Nomor Kartu Keluarga</span>
+            <div class="kk-banner-num" id="kk-nomor">-</div>
+          </div>
+          <button class="btn-copy-light" onclick="salinNoKK()">Salin KK</button>
+        </div>
+
+        <div class="section-title">
+          <span>Kategori Dokumen</span>
+          <button onclick="pindahTab('mendesak')">Lihat semua →</button>
+        </div>
+        <div class="bento-grid" id="bento-grid"></div>
+      </section>
+
+      <!-- TAB 2: DOKUMEN & MENDESAK (ALA BERKASKU) -->
+      <section class="tab-view" id="tab-mendesak">
+        <div class="section-title">
+          <span id="judul-dokumen">Semua Dokumen</span>
+          <button id="btn-reset-kat" style="display:none;" onclick="resetFilterKategori()">Reset filter</button>
+        </div>
+        <div id="dokumen-container"></div>
+      </section>
+
+      <!-- TAB 3: ANGGOTA KELUARGA -->
+      <section class="tab-view" id="tab-keluarga">
+        <div class="section-title">
+          <span>Anggota Keluarga</span>
+          <span id="total-count" style="font-size:12px;color:var(--text-muted);">0 Data</span>
+        </div>
+        <div id="list-container"></div>
+      </section>
+    </main>
+
+    <!-- FLOATING BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="beranda" onclick="pindahTab('beranda')">
+        <span class="nav-icon">🏠</span>
+        <span>Beranda</span>
+      </button>
+      <button class="nav-item" data-tab="mendesak" onclick="pindahTab('mendesak')">
+        <span class="nav-icon">⏱️</span>
+        <span>Mendesak</span>
+      </button>
+      <button class="nav-add" onclick="bukaModal()" title="Tambah Data">＋</button>
+      <button class="nav-item" data-tab="keluarga" onclick="pindahTab('keluarga')">
+        <span class="nav-icon">👨‍👩‍👧</span>
+        <span>Keluarga</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL TAMBAH DATA -->
+  <div class="modal-overlay" id="modal-tambah">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modal-title">Tambah Data Baru</h3>
+        <button class="btn-close" onclick="tutupModal()">✕</button>
+      </div>
+
+      <div class="modal-switch">
+        <button type="button" class="switch-btn active" id="sw-dok" onclick="pilihModeModal('dok')">📄 Dokumen</button>
+        <button type="button" class="switch-btn" id="sw-kel" onclick="pilihModeModal('kel')">👤 Anggota</button>
+      </div>
+
+      <!-- Form Dokumen -->
+      <form id="form-dokumen" onsubmit="simpanDokumen(event)">
+        <div class="form-group">
+          <label>Nama Dokumen *</label>
+          <input type="text" id="d-nama" required placeholder="Contoh: STNK Motor, SIM C">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Pemilik *</label>
+            <input type="text" id="d-pemilik" required placeholder="Nama pemilik">
+          </div>
+          <div class="form-group">
+            <label>Kategori</label>
+            <select id="d-kategori">
+              <option value="Identitas">Identitas</option>
+              <option value="Kendaraan">Kendaraan</option>
+              <option value="Kesehatan">Kesehatan</option>
+              <option value="Pendidikan">Pendidikan</option>
+              <option value="Sertifikat">Sertifikat</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Berlaku Sampai (Kosongkan jika seumur hidup)</label>
+          <input type="date" id="d-tgl">
+        </div>
+        <div class="form-group">
+          <label>Link Scan Dokumen (Google Drive)</label>
+          <input type="url" id="d-link" placeholder="https://drive.google.com/...">
+        </div>
+        <button type="submit" class="btn-submit-form" id="btn-simpan-dok">Simpan Dokumen</button>
+      </form>
+
+      <!-- Form Anggota Keluarga -->
+      <form id="form-anggota" style="display:none;" onsubmit="simpanAnggota(event)">
+        <div class="form-group">
+          <label>Nama Lengkap *</label>
+          <input type="text" id="f-nama" required placeholder="Contoh: Siti Aminah">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Hubungan *</label>
+            <select id="f-hubungan" required>
+              <option value="Suami">Suami</option>
+              <option value="Istri">Istri</option>
+              <option value="Anak">Anak</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Gol. Darah</label>
+            <select id="f-goldarah">
+              <option value="-">-</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="AB">AB</option>
+              <option value="O">O</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>NIK (16 Digit)</label>
+          <input type="text" id="f-nik" inputmode="numeric" placeholder="3171...">
+        </div>
+        <div class="form-group">
+          <label>No. BPJS</label>
+          <input type="text" id="f-bpjs" inputmode="numeric" placeholder="0001...">
+        </div>
+        <div class="form-group">
+          <label>Tanggal Lahir</label>
+          <input type="text" id="f-tgl" placeholder="DD/MM/YYYY">
+        </div>
+        <div class="form-group">
+          <label>Link Scan Dokumen (Google Drive)</label>
+          <input type="url" id="f-link" placeholder="https://drive.google.com/...">
+        </div>
+        <button type="submit" class="btn-submit-form" id="btn-simpan">Simpan Anggota</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast">Berhasil disalin!</div>
+
+  <!-- POPUP PANDUAN INSTALL -->
+  <div class="install-popup" id="install-popup">
+    <div class="install-card">
+      <div style="font-size:36px;">📲</div>
+      <h3>Pasang Laci Digital</h3>
+      <p>Tambahkan ke layar utama HP agar bisa dibuka cepat seperti aplikasi asli.</p>
+      <div class="install-step" id="install-step-text">
+        1. Ketuk menu titik tiga (<b>⋮</b>) di pojok kanan atas browser.<br>
+        2. Pilih <b>Tambahkan ke layar utama</b> (<i>Add to Home Screen</i>).<br>
+        3. Ketuk <b>Tambahkan</b>.
+      </div>
+      <button class="btn-submit-form" style="margin-top:0;" onclick="tutupPopupInstall()">Mengerti</button>
+    </div>
+  </div>
+
+  <script>
+    // TEMPEL LINK WEB APP GOOGLE APPS SCRIPT KAMU DI SINI (yang berakhiran /exec)
+    const API_URL = https://script.google.com/macros/s/AKfycbz8GKnn2Nk_6E7genP42OTkLZnCbxO5JmjlRGA7bdSSG0PJlZixriHFpZxLiZ6w6K-sXw/exec;
+
+    let pinSaatIni = '';
+    let semuaData = [];
+    let semuaDokumen = [];
+    let filterKategori = '';
+    let infoKeluarga = { namaKeluarga: 'Keluarga', noKK: '' };
+    let isCheckingPin = false;
+    let editDokRow = null;
+    let editAnggotaRow = null;
+
+    const KATEGORI_LIST = [
+      { key: 'Identitas', icon: '🪪' },
+      { key: 'Kendaraan', icon: '🚗' },
+      { key: 'Kesehatan', icon: '🩺' },
+      { key: 'Pendidikan', icon: '🎓' },
+      { key: 'Sertifikat', icon: '📜' }
+    ];
+
+    // Tema Gelap/Terang
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      document.getElementById('btn-theme').textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('laci_theme', isDark ? 'dark' : 'light');
+    }
+    if (localStorage.getItem('laci_theme') === 'dark') {
+      document.body.classList.add('dark');
+      document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('btn-theme').textContent = '☀️';
+      });
+    }
+
+    function setGreeting() {
+      const jam = new Date().getHours();
+      let sapaan = 'Selamat malam';
+      if (jam >= 4 && jam < 11) sapaan = 'Selamat pagi';
+      else if (jam >= 11 && jam < 15) sapaan = 'Selamat siang';
+      else if (jam >= 15 && jam < 18) sapaan = 'Selamat sore';
+      document.getElementById('greeting-time').textContent = sapaan;
+    }
+
+    function updateDots(isError = false) {
+      document.querySelectorAll('.pin-dot').forEach((dot, idx) => {
+        dot.classList.remove('error');
+        if (isError) dot.classList.add('error');
+        else if (idx < pinSaatIni.length) dot.classList.add('filled');
+        else dot.classList.remove('filled');
+      });
+    }
+
+    function tekanAngka(angka) {
+      if (isCheckingPin || pinSaatIni.length >= 4) return;
+      pinSaatIni += angka;
+      updateDots();
+      document.getElementById('pin-error').textContent = '';
+      if (pinSaatIni.length === 4) bukaKunci();
+    }
+    function hapusAngka() { if (!isCheckingPin) { pinSaatIni = pinSaatIni.slice(0, -1); updateDots(); } }
+    function resetPin() { if (!isCheckingPin) { pinSaatIni = ''; updateDots(); document.getElementById('pin-error').textContent = ''; } }
+
+    /**
+     * Helper komunikasi ke Google Sheets API (Apps Script doPost)
+     */
+    async function callAPI(action, body = {}) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...body })
+      });
+      return await res.json();
+    }
+
+    function bukaKunci() {
+      const errEl = document.getElementById('pin-error');
+      const dotsWrap = document.getElementById('pin-dots');
+      if (!pinSaatIni) return;
+      isCheckingPin = true;
+      errEl.textContent = 'Memeriksa PIN...';
+
+      callAPI('cekPin', { pin: pinSaatIni })
+        .then(function(res) {
+          isCheckingPin = false;
+          if (res.status) {
+            semuaData = res.data || [];
+            semuaDokumen = res.dokumen || [];
+            if (res.infoKeluarga) {
+              infoKeluarga = res.infoKeluarga;
+              document.getElementById('kk-nama').textContent = infoKeluarga.namaKeluarga;
+              document.getElementById('kk-nomor').textContent = infoKeluarga.noKK || '-';
+            }
+            setGreeting();
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('app-screen').style.display = 'block';
+            pinSaatIni = '';
+            errEl.textContent = '';
+            updateDots();
+            renderSemua();
+          } else {
+            errEl.textContent = res.pesan || 'PIN salah, silakan coba lagi.';
+            updateDots(true);
+            dotsWrap.classList.remove('shake');
+            void dotsWrap.offsetWidth;
+            dotsWrap.classList.add('shake');
+            setTimeout(() => { pinSaatIni = ''; updateDots(false); dotsWrap.classList.remove('shake'); }, 550);
+          }
+        })
+        .catch(function() {
+          isCheckingPin = false;
+          errEl.textContent = 'Gagal terhubung ke server. Cek API_URL.';
+          pinSaatIni = '';
+          updateDots();
+        });
+    }
+
+    function kunciLagi() {
+      semuaData = [];
+      semuaDokumen = [];
+      document.getElementById('search-input').value = '';
+      document.getElementById('app-screen').style.display = 'none';
+      document.getElementById('lock-screen').style.display = 'flex';
+    }
+
+    function pindahTab(nama) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + nama).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === nama);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hitungSisaHari(tglStr) {
+      if (!tglStr) return null;
+      const target = new Date(tglStr);
+      if (isNaN(target.getTime())) return null;
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      target.setHours(0, 0, 0, 0);
+      return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function renderKartuDokumen(dok) {
+      const sisa = hitungSisaHari(dok.tglBerlaku);
+      let badgeHtml = `<span class="doc-badge">Berlaku seumur hidup</span>`;
+      let ringHtml = `
+        <div class="countdown-ring" style="--ring-color: var(--sage); --pct: 100;">
+          <div class="countdown-inner"><strong>∞</strong><span>hidup</span></div>
+        </div>`;
+
+      if (sisa !== null) {
+        const pct = Math.max(8, Math.min(100, Math.round((sisa / 365) * 100)));
+        let color = 'var(--primary)';
+        let badgeCls = '';
+        let label = `${sisa} hari lagi`;
+        if (sisa < 0) {
+          color = 'var(--danger)'; badgeCls = 'danger'; label = `Lewat ${Math.abs(sisa)} hari`;
+        } else if (sisa <= 60) {
+          color = 'var(--warn)'; badgeCls = 'warn';
+        }
+        badgeHtml = `<span class="doc-badge ${badgeCls}">${label} • ${dok.tglBerlaku}</span>`;
+        ringHtml = `
+          <div class="countdown-ring" style="--ring-color: ${color}; --pct: ${pct};">
+            <div class="countdown-inner"><strong>${sisa < 0 ? '!' : sisa}</strong><span>hari</span></div>
+          </div>`;
+      }
+
+      const katObj = KATEGORI_LIST.find(k => k.key.toLowerCase() === (dok.kategori || '').toLowerCase());
+      const icon = katObj ? katObj.icon : '📄';
+      const clickAttr = dok.linkDokumen ? `onclick="window.open('${dok.linkDokumen}', '_blank')" style="cursor:pointer;"` : '';
+
+      return `
+        <div class="doc-card">
+          <div class="doc-thumb" ${clickAttr}>${icon}</div>
+          <div class="doc-info" ${clickAttr}>
+            <h4>${dok.nama}</h4>
+            <p>${dok.pemilik} · ${dok.kategori}</p>
+            ${badgeHtml}
+          </div>
+          <button class="btn-edit-mini" onclick="editDokumen(${dok.rowIndex})" title="Edit Dokumen">✏️</button>
+          ${ringHtml}
+        </div>
+      `;
+    }
+
+    function renderBento() {
+      const grid = document.getElementById('bento-grid');
+      grid.innerHTML = KATEGORI_LIST.map(kat => {
+        const count = semuaDokumen.filter(d => (d.kategori || '').toLowerCase() === kat.key.toLowerCase()).length;
+        return `
+          <div class="bento-card" onclick="bukaKategori('${kat.key}')">
+            <div class="bento-icon">${kat.icon}</div>
+            <div class="bento-info">
+              <h4>${kat.key}</h4>
+              <span>${count} dokumen</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function bukaKategori(kat) {
+      filterKategori = kat;
+      document.getElementById('judul-dokumen').textContent = 'Kategori: ' + kat;
+      document.getElementById('btn-reset-kat').style.display = 'inline';
+      renderDokumen();
+      pindahTab('mendesak');
+    }
+
+    function resetFilterKategori() {
+      filterKategori = '';
+      document.getElementById('judul-dokumen').textContent = 'Semua Dokumen';
+      document.getElementById('btn-reset-kat').style.display = 'none';
+      renderDokumen();
+    }
+
+    function renderDokumen() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      let list = semuaDokumen.filter(d => {
+        const cocokKat = !filterKategori || (d.kategori || '').toLowerCase() === filterKategori.toLowerCase();
+        const cocokCari = !q || d.nama.toLowerCase().includes(q) || d.pemilik.toLowerCase().includes(q) || d.kategori.toLowerCase().includes(q);
+        return cocokKat && cocokCari;
+      });
+
+      // Urutkan yang punya sisa hari paling dekat di atas
+      list.sort((a, b) => {
+        const sa = hitungSisaHari(a.tglBerlaku);
+        const sb = hitungSisaHari(b.tglBerlaku);
+        if (sa === null && sb === null) return 0;
+        if (sa === null) return 1;
+        if (sb === null) return -1;
+        return sa - sb;
+      });
+
+      const html = list.length ? list.map(renderKartuDokumen).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);padding:26px;">Belum ada dokumen di kategori ini.</div>';
+      document.getElementById('dokumen-container').innerHTML = html;
+    }
+
+    function getAvatar(hubungan) {
+      const role = (hubungan || '').toLowerCase();
+      if (role.includes('suami') || role.includes('ayah')) return { emoji: '👨', cls: 'avatar-suami' };
+      if (role.includes('istri') || role.includes('ibu')) return { emoji: '👩', cls: 'avatar-istri' };
+      return { emoji: '🧒', cls: 'avatar-anak' };
+    }
+
+    function toggleCard(el) { el.closest('.card').classList.toggle('open'); }
+
+    function renderSemua() {
+      renderBento();
+      renderDokumen();
+      tampilkanData(semuaData);
+    }
+
+    function filterSemua() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      renderDokumen();
+      const filteredKeluarga = semuaData.filter(item =>
+        !q ||
+        (item.nama || '').toLowerCase().includes(q) ||
+        (item.hubungan || '').toLowerCase().includes(q) ||
+        (item.nik || '').toLowerCase().includes(q)
+      );
+      tampilkanData(filteredKeluarga);
+    }
+
+    function salinNoKK() {
+      if (!infoKeluarga.noKK) return;
+      salinTeks(infoKeluarga.noKK, 'No. KK');
+    }
+
+    function salinTeks(teks, label) {
+      const temp = document.createElement('textarea');
+      temp.value = teks;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      tampilkanToast(label + ' berhasil disalin!');
+    }
+
+    function kirimWA(nama, nik, nokk, bpjs, link) {
+      let pesan = `*Data Dokumen: ${nama}*\nNIK: ${nik || '-'}\nNo. KK: ${nokk || '-'}\nBPJS: ${bpjs || '-'}`;
+      if (link) pesan += `\nDokumen: ${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, '_blank');
+    }
+
+    function tampilkanData(data) {
+      const container = document.getElementById('list-container');
+      document.getElementById('total-count').textContent = data.length + ' Data';
+
+      if (data.length === 0) {
+        container.innerHTML = '<div class="card" style="text-align:center;color:var(--text-muted);padding:28px;">Belum ada data atau tidak ditemukan.</div>';
+        return;
+      }
+
+      container.innerHTML = data.map((item, idx) => {
+        const av = getAvatar(item.hubungan);
+        const safeLink = (item.linkDokumen || '').replace(/'/g, "\\'");
+        const safeNama = (item.nama || '').replace(/'/g, "\\'");
+        return `
+        <div class="card ${idx === 0 ? 'open' : ''}">
+          <div class="card-header" onclick="toggleCard(this)">
+            <div class="profile-info">
+              <div class="avatar ${av.cls}">${av.emoji}</div>
+              <div>
+                <div class="card-name">${item.nama}</div>
+                <div class="card-sub">${item.tglLahir || '-'} • Gol. Darah ${item.golDarah || '-'}</div>
+              </div>
+            </div>
+            <div class="card-header-right">
+              <span class="badge">${item.hubungan}</span>
+              <span class="chevron">▼</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="data-grid">
+              <div class="data-row">
+                <div><span class="data-label">NIK</span><span class="data-val">${item.nik || '-'}</span></div>
+                ${item.nik ? `<button class="btn-copy" onclick="salinTeks('${item.nik}', 'NIK')">Salin</button>` : ''}
+              </div>
+              <div class="data-row">
+                <div><span class="data-label">No. BPJS</span><span class="data-val">${item.bpjs || '-'}</span></div>
+                ${item.bpjs ? `<button class="btn-copy" onclick="salinTeks('${item.bpjs}', 'No. BPJS')">Salin</button>` : ''}
+              </div>
+            </div>
+            <div class="card-actions">
+              ${item.linkDokumen ? `<a href="${item.linkDokumen}" target="_blank" class="btn-action btn-drive">📄 Buka Dokumen</a>` : ''}
+              <button class="btn-action btn-edit-action" onclick="editAnggota(${item.rowIndex})">✏️ Edit</button>
+              <button class="btn-action btn-wa" onclick="kirimWA('${safeNama}', '${item.nik}', '${infoKeluarga.noKK}', '${item.bpjs}', '${safeLink}')">💬 WA</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function bukaModal() {
+      editDokRow = null;
+      editAnggotaRow = null;
+      document.getElementById('modal-title').textContent = 'Tambah Data Baru';
+      document.getElementById('form-dokumen').reset();
+      document.getElementById('form-anggota').reset();
+      document.getElementById('btn-simpan-dok').textContent = 'Simpan Dokumen';
+      document.getElementById('btn-simpan').textContent = 'Simpan Anggota';
+      document.getElementById('modal-tambah').classList.add('open');
+    }
+    function tutupModal() { document.getElementById('modal-tambah').classList.remove('open'); }
+    function pilihModeModal(mode) {
+      document.getElementById('sw-dok').classList.toggle('active', mode === 'dok');
+      document.getElementById('sw-kel').classList.toggle('active', mode === 'kel');
+      document.getElementById('form-dokumen').style.display = mode === 'dok' ? 'block' : 'none';
+      document.getElementById('form-anggota').style.display = mode === 'kel' ? 'block' : 'none';
+    }
+
+    function editDokumen(rowIndex) {
+      const dok = semuaDokumen.find(d => d.rowIndex === rowIndex);
+      if (!dok) return;
+      editDokRow = rowIndex;
+      pilihModeModal('dok');
+      document.getElementById('modal-title').textContent = 'Edit Dokumen';
+      document.getElementById('d-nama').value = dok.nama || '';
+      document.getElementById('d-pemilik').value = dok.pemilik || '';
+      document.getElementById('d-kategori').value = dok.kategori || 'Identitas';
+      document.getElementById('d-tgl').value = dok.tglBerlaku || '';
+      document.getElementById('d-link').value = dok.linkDokumen || '';
+      document.getElementById('btn-simpan-dok').textContent = 'Simpan Perubahan';
+      document.getElementById('modal-tambah').classList.add('open');
+    }
+
+    function editAnggota(rowIndex) {
+      const item = semuaData.find(a => a.rowIndex === rowIndex);
+      if (!item) return;
+      editAnggotaRow = rowIndex;
+      pilihModeModal('kel');
+      document.getElementById('modal-title').textContent = 'Edit Anggota Keluarga';
+      document.getElementById('f-nama').value = item.nama || '';
+      document.getElementById('f-hubungan').value = item.hubungan || 'Suami';
+      document.getElementById('f-goldarah').value = item.golDarah || '-';
+      document.getElementById('f-nik').value = item.nik || '';
+      document.getElementById('f-bpjs').value = item.bpjs || '';
+      document.getElementById('f-tgl').value = item.tglLahir || '';
+      document.getElementById('f-link').value = item.linkDokumen || '';
+      document.getElementById('btn-simpan').textContent = 'Simpan Perubahan';
+      document.getElementById('modal-tambah').classList.add('open');
+    }
+
+    function simpanDokumen(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan-dok');
+      btn.textContent = 'Menyimpan...'; btn.disabled = true;
+      const payload = {
+        nama: document.getElementById('d-nama').value,
+        pemilik: document.getElementById('d-pemilik').value,
+        kategori: document.getElementById('d-kategori').value,
+        tglBerlaku: document.getElementById('d-tgl').value,
+        linkDokumen: document.getElementById('d-link').value
+      };
+
+      const action = editDokRow ? 'updateDokumen' : 'tambahDokumen';
+      const body = editDokRow ? { rowIndex: editDokRow, payload } : { payload };
+
+      callAPI(action, body)
+        .then(function(res) {
+          btn.textContent = 'Simpan Dokumen'; btn.disabled = false;
+          if (res.status) {
+            semuaDokumen = res.dokumen || [];
+            renderBento(); renderDokumen();
+            document.getElementById('form-dokumen').reset();
+            editDokRow = null;
+            tutupModal(); tampilkanToast(res.pesan || 'Dokumen tersimpan!');
+          } else tampilkanToast(res.pesan);
+        })
+        .catch(function() {
+          btn.textContent = 'Simpan Dokumen'; btn.disabled = false;
+          tampilkanToast('Gagal terhubung ke server.');
+        });
+    }
+
+    function simpanAnggota(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-simpan');
+      btn.textContent = 'Menyimpan...'; btn.disabled = true;
+      const payload = {
+        nama: document.getElementById('f-nama').value,
+        hubungan: document.getElementById('f-hubungan').value,
+        golDarah: document.getElementById('f-goldarah').value,
+        nik: document.getElementById('f-nik').value,
+        nokk: infoKeluarga.noKK,
+        bpjs: document.getElementById('f-bpjs').value,
+        tglLahir: document.getElementById('f-tgl').value,
+        linkDokumen: document.getElementById('f-link').value
+      };
+
+      const action = editAnggotaRow ? 'updateAnggota' : 'tambahAnggota';
+      const body = editAnggotaRow ? { rowIndex: editAnggotaRow, payload } : { payload };
+
+      callAPI(action, body)
+        .then(function(res) {
+          btn.textContent = 'Simpan Anggota'; btn.disabled = false;
+          if (res.status) {
+            semuaData = res.data || [];
+            tampilkanData(semuaData);
+            document.getElementById('form-anggota').reset();
+            editAnggotaRow = null;
+            tutupModal(); tampilkanToast(res.pesan || 'Data anggota tersimpan!');
+          } else tampilkanToast(res.pesan);
+        })
+        .catch(function() {
+          btn.textContent = 'Simpan Anggota'; btn.disabled = false;
+          tampilkanToast('Gagal terhubung ke server.');
+        });
+    }
+
+    function tutupPopupInstall() {
+      document.getElementById('install-popup').classList.remove('show');
+      localStorage.setItem('laci_install_seen', '1');
+    }
+
+    // Tampilkan popup panduan install saat pertama kali dibuka di HP
+    window.addEventListener('load', function() {
+      const sudahLihat = localStorage.getItem('laci_install_seen');
+      if (!sudahLihat) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (isIOS) {
+          document.getElementById('install-step-text').innerHTML =
+            '1. Ketuk ikon <b>Share (Bagikan)</b> di bagian bawah Safari.<br>' +
+            '2. Pilih <b>Add to Home Screen</b> (<i>Tambah ke Layar Utama</i>).<br>' +
+            '3. Ketuk <b>Add</b>.';
+        }
+        document.getElementById('install-popup').classList.add('show');
+      }
+    });
+
+    function tampilkanToast(pesan) {
+      const toast = document.getElementById('toast');
+      toast.textContent = pesan;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2200);
+    }
+  </script>
+</body>
+</html>
