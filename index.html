@@ -223,6 +223,85 @@
     .greeting span { font-size: 12px; color: var(--text-muted); font-weight: 500; display: block; }
     .greeting h3 { margin: 2px 0 0; font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
 
+    /* Live Clock & Tanggal di Beranda */
+    .live-clock-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      box-shadow: var(--shadow);
+    }
+    .live-date {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .live-time {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      animation: pulseClock 1.4s ease-in-out infinite;
+    }
+    @keyframes pulseClock {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    /* Timeline Jatuh Tempo per Bulan */
+    .timeline-section {
+      margin-top: 18px;
+    }
+    .timeline-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+    .timeline-month {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .timeline-month span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sage);
+    }
+    .timeline-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 4px 0;
+      color: var(--text);
+    }
+    .timeline-item small {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
     .container { width: 100%; margin: 0 auto; padding: 0 12px; }
 
     /* Sembunyikan tab yang tidak aktif agar tidak menumpuk ke bawah */
@@ -589,6 +668,13 @@
       <div class="greeting">
         <span id="greeting-time">Selamat datang</span>
         <h3 id="kk-nama">Keluarga</h3>
+        <div class="live-clock-bar">
+          <div class="live-date" id="live-date">-</div>
+          <div class="live-time">
+            <span class="pulse-dot"></span>
+            <span id="live-time">00:00:00</span>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -624,6 +710,7 @@
           <span style="font-size:24px;">💳</span>
         </div>
         <div id="dokumen-container"></div>
+        <div id="timeline-container" class="timeline-section" style="display:none;"></div>
       </section>
 
       <!-- TAB 3: ANGGOTA KELUARGA -->
@@ -806,6 +893,19 @@
 
   <div id="toast">Berhasil disalin!</div>
 
+  <!-- MODAL KONFIRMASI HAPUS -->
+  <div class="install-popup" id="modal-hapus">
+    <div class="install-card">
+      <div style="font-size:34px;">🗑️</div>
+      <h3>Hapus Data?</h3>
+      <p id="hapus-desc">Yakin ingin menghapus data ini?</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button type="button" class="btn-action btn-edit-action" onclick="tutupHapus()">Batal</button>
+        <button type="button" class="btn-action" id="btn-konfirmasi-hapus" style="background:var(--danger);color:#fff;" onclick="eksekusiHapus()">Hapus</button>
+      </div>
+    </div>
+  </div>
+
   <!-- POPUP PANDUAN INSTALL -->
   <div class="install-popup" id="install-popup">
     <div class="install-card">
@@ -823,7 +923,7 @@
 
   <script>
     // TEMPEL LINK WEB APP GOOGLE APPS SCRIPT KAMU DI SINI (yang berakhiran /exec)
-    const API_URL = 'https://script.google.com/macros/s/AKfycbz8GKnn2Nk_6E7genP42OTkLZnCbxO5JmjlRGA7bdSSG0PJlZixriHFpZxLiZ6w6K-sXw/exec';
+    const API_URL = 'GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT_KAMU';
 
     let pinSaatIni = '';
     let semuaData = [];
@@ -855,6 +955,41 @@
       document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btn-theme').textContent = '☀️';
       });
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark');
+      localStorage.setItem('laci_theme', isDark ? 'dark' : 'light');
+      const btn = document.getElementById('btn-theme');
+      if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    let clockInterval = null;
+    function updateJamLive() {
+      const now = new Date();
+      const dateEl = document.getElementById('live-date');
+      const timeEl = document.getElementById('live-time');
+      if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+      }
+      if (timeEl) {
+        timeEl.textContent = now.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).replace(/\./g, ':') + ' WIB';
+      }
+      setGreeting();
+    }
+    function mulaiJamLive() {
+      updateJamLive();
+      if (!clockInterval) clockInterval = setInterval(updateJamLive, 1000);
     }
 
     function setGreeting() {
@@ -1062,6 +1197,46 @@
 
       const html = list.length ? list.map(renderKartuDokumen).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);padding:26px;">Belum ada dokumen di kategori ini.</div>';
       document.getElementById('dokumen-container').innerHTML = html;
+
+      // Render Timeline Jatuh Tempo per Bulan saat di tab Mendesak
+      const timelineEl = document.getElementById('timeline-container');
+      if (timelineEl) {
+        if (modeMendesakOnly && list.length > 0) {
+          const groups = {};
+          list.forEach(d => {
+            if (!d.tglBerlaku) return;
+            const tgl = new Date(d.tglBerlaku);
+            if (isNaN(tgl.getTime())) return;
+            const key = `${tgl.getFullYear()}-${String(tgl.getMonth() + 1).padStart(2, '0')}`;
+            const label = tgl.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            if (!groups[key]) groups[key] = { label, items: [], total: 0 };
+            groups[key].items.push(d);
+            groups[key].total += parseInt(String(d.biaya || '').replace(/\D/g, ''), 10) || 0;
+          });
+          const keys = Object.keys(groups).sort();
+          timelineEl.innerHTML = `<div class="section-title"><span>Kalender / Timeline Jatuh Tempo</span></div>` +
+            keys.map(k => {
+              const g = groups[k];
+              return `
+                <div class="timeline-card">
+                  <div class="timeline-month">
+                    <div>📅 ${g.label}</div>
+                    <span>${g.total > 0 ? formatRupiah(g.total) : g.items.length + ' dok'}</span>
+                  </div>
+                  ${g.items.map(item => `
+                    <div class="timeline-item">
+                      <div>${getIconKategori(item.kategori)} ${item.nama}</div>
+                      <small>${item.tglBerlaku}</small>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            }).join('');
+          timelineEl.style.display = 'block';
+        } else {
+          timelineEl.style.display = 'none';
+        }
+      }
     }
 
     function getAvatar(hubungan) {
@@ -1478,6 +1653,7 @@
 
     // Tampilkan popup panduan install saat pertama kali dibuka di HP
     window.addEventListener('load', function() {
+      mulaiJamLive();
       const savedPin = localStorage.getItem('laci_session_pin');
       if (savedPin) {
         if (muatCacheLokal()) {
