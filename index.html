@@ -705,6 +705,10 @@
           </div>
         </div>
         <div class="form-group">
+          <label>No. Dokumen / Catatan (Opsional)</label>
+          <input type="text" id="d-catatan" placeholder="Contoh: Plat B 1234 XYZ, No. Polis, ID PLN">
+        </div>
+        <div class="form-group">
           <label>Link Scan Dokumen (Google Drive)</label>
           <input type="url" id="d-link" placeholder="https://drive.google.com/...">
         </div>
@@ -789,18 +793,13 @@
         </div>
         <button type="submit" class="btn-submit-form" id="btn-simpan-set">Simpan Pengaturan</button>
       </form>
-    </div>
-  </div>
 
-  <!-- MODAL KONFIRMASI HAPUS -->
-  <div class="install-popup" id="modal-hapus">
-    <div class="install-card">
-      <div style="font-size:36px;">🗑️</div>
-      <h3>Hapus Data?</h3>
-      <p id="hapus-desc">Data yang dihapus tidak bisa dikembalikan.</p>
-      <div style="display:flex;gap:10px;">
-        <button class="btn-action btn-edit-action" style="padding:12px;" onclick="tutupHapus()">Batal</button>
-        <button class="btn-action" style="background:var(--danger);color:#fff;padding:12px;" id="btn-konfirmasi-hapus" onclick="eksekusiHapus()">Hapus</button>
+      <div style="margin-top:18px;padding-top:16px;border-top:1px dashed var(--border);">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:10px;">Backup & Export Data</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button type="button" class="btn-action btn-drive" onclick="exportExcel()">📊 Excel (CSV)</button>
+          <button type="button" class="btn-action btn-wa" onclick="exportPDF()">🖨️ Cetak / PDF</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1150,6 +1149,7 @@
           <div class="doc-info">
             <h4>${d.nama}</h4>
             <p>${d.pemilik} • ${d.kategori}${d.biaya ? ' • ' + formatRupiah(d.biaya) : ''}</p>
+            ${d.catatan ? `<div style="font-size:11px;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>📝 ${d.catatan}</span><button type="button" class="btn-copy" style="padding:2px 8px;font-size:10px;" onclick="salinTeks('${String(d.catatan).replace(/'/g, "\\'")}', 'Catatan')">Salin</button></div>` : ''}
             ${badgeHtml}
           </div>
           ${ringHtml}
@@ -1279,6 +1279,7 @@
       document.getElementById('d-kategori').value = dok.kategori || 'Identitas';
       document.getElementById('d-tgl').value = dok.tglBerlaku || '';
       document.getElementById('d-biaya').value = dok.biaya || '';
+      document.getElementById('d-catatan').value = dok.catatan || '';
       document.getElementById('d-link').value = dok.linkDokumen || '';
       document.getElementById('btn-simpan-dok').textContent = 'Simpan Perubahan';
       document.getElementById('modal-tambah').classList.add('open');
@@ -1311,6 +1312,7 @@
         kategori: document.getElementById('d-kategori').value,
         tglBerlaku: document.getElementById('d-tgl').value,
         biaya: document.getElementById('d-biaya').value,
+        catatan: document.getElementById('d-catatan').value,
         linkDokumen: document.getElementById('d-link').value
       };
 
@@ -1505,6 +1507,93 @@
       toast.textContent = pesan;
       toast.style.display = 'block';
       setTimeout(() => { toast.style.display = 'none'; }, 2200);
+    }
+
+    // ==================== EXPORT EXCEL (CSV) & CETAK PDF ====================
+    function exportExcel() {
+      const esc = v => `"${String(v || '').replace(/"/g, '""')}"`;
+      const lines = [];
+      lines.push(`"LAPORAN ARSIP LACI DIGITAL - ${infoKeluarga.namaKeluarga}"`);
+      lines.push(`"No. KK:","'${infoKeluarga.noKK || '-'}"`);
+      lines.push(`"Tanggal Export:","${new Date().toLocaleDateString('id-ID')}"`);
+      lines.push('');
+      lines.push('"DATA DOKUMEN"');
+      lines.push(['Nama Dokumen', 'Pemilik', 'Kategori', 'Tgl Berlaku', 'Estimasi Biaya', 'No. Dokumen / Catatan', 'Link Drive'].map(esc).join(','));
+      semuaDokumen.forEach(d => {
+        lines.push([d.nama, d.pemilik, d.kategori, d.tglBerlaku || 'Seumur Hidup', d.biaya || '-', d.catatan || '-', d.linkDokumen || '-'].map(esc).join(','));
+      });
+      lines.push('');
+      lines.push('"DATA ANGGOTA KELUARGA"');
+      lines.push(['Nama Lengkap', 'Hubungan', 'NIK', 'No. BPJS', 'Gol. Darah', 'Tanggal Lahir', 'Link Drive'].map(esc).join(','));
+      semuaData.forEach(a => {
+        lines.push([a.nama, a.hubungan, a.nik ? "'" + a.nik : '-', a.bpjs ? "'" + a.bpjs : '-', a.golDarah || '-', a.tglLahir || '-', a.linkDokumen || '-'].map(esc).join(','));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laci-Digital-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      tampilkanToast('File Excel (CSV) berhasil diunduh!');
+    }
+
+    function exportPDF() {
+      const dokRows = semuaDokumen.map(d => `
+        <tr>
+          <td>${d.nama || '-'}</td>
+          <td>${d.pemilik || '-'}</td>
+          <td>${d.kategori || '-'}</td>
+          <td>${d.tglBerlaku || 'Seumur Hidup'}</td>
+          <td>${d.biaya ? formatRupiah(d.biaya) : '-'}</td>
+          <td>${d.catatan || '-'}</td>
+        </tr>`).join('');
+      const kelRows = semuaData.map(a => `
+        <tr>
+          <td>${a.nama || '-'}</td>
+          <td>${a.hubungan || '-'}</td>
+          <td>${a.nik || '-'}</td>
+          <td>${a.bpjs || '-'}</td>
+          <td>${a.golDarah || '-'}</td>
+          <td>${a.tglLahir || '-'}</td>
+        </tr>`).join('');
+
+      const win = window.open('', '_blank');
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8">
+          <title>Laporan Laci Digital - ${infoKeluarga.namaKeluarga}</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #1c2b2d; padding: 24px; }
+            h1 { margin: 0 0 4px; color: #1e4e5f; font-size: 22px; }
+            .meta { font-size: 13px; color: #5c7072; margin-bottom: 20px; }
+            h2 { font-size: 15px; margin: 20px 0 8px; color: #1e4e5f; border-bottom: 2px solid #1e4e5f; padding-bottom: 4px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #d8e2de; padding: 7px 8px; text-align: left; }
+            th { background: #e3eff2; color: #1c2b2d; }
+          </style>
+        </head>
+        <body>
+          <h1>Laci Digital — ${infoKeluarga.namaKeluarga}</h1>
+          <div class="meta">No. KK: ${infoKeluarga.noKK || '-'} • Dicetak pada: ${new Date().toLocaleDateString('id-ID')}</div>
+          <h2>Daftar Dokumen (${semuaDokumen.length})</h2>
+          <table>
+            <thead><tr><th>Nama Dokumen</th><th>Pemilik</th><th>Kategori</th><th>Berlaku</th><th>Est. Biaya</th><th>Catatan / No.</th></tr></thead>
+            <tbody>${dokRows || '<tr><td colspan="6">Belum ada dokumen.</td></tr>'}</tbody>
+          </table>
+          <h2>Daftar Anggota Keluarga (${semuaData.length})</h2>
+          <table>
+            <thead><tr><th>Nama Lengkap</th><th>Hubungan</th><th>NIK</th><th>No. BPJS</th><th>Gol. Darah</th><th>Tgl Lahir</th></tr></thead>
+            <tbody>${kelRows || '<tr><td colspan="6">Belum ada anggota.</td></tr>'}</tbody>
+          </table>
+          <script>window.onload = function() { window.print(); }<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
     }
   </script>
 </body>
