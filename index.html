@@ -629,17 +629,21 @@
       </section>
     </main>
 
-    <!-- FLOATING BOTTOM NAVIGATION -->
+    <!-- FLOATING BOTTOM NAVIGATION (5 ITEM SIMETRIS, TOMBOL + DI TENGAH) -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="beranda" onclick="pindahTab('beranda')">
         <span class="nav-icon">🏠</span>
         <span>Beranda</span>
       </button>
-      <button class="nav-item" data-tab="mendesak" onclick="pindahTab('mendesak')">
+      <button class="nav-item" data-tab="dokumen" onclick="bukaSemuaDokumen()">
+        <span class="nav-icon">📄</span>
+        <span>Dokumen</span>
+      </button>
+      <button class="nav-add" onclick="bukaModal()" title="Tambah Data">＋</button>
+      <button class="nav-item" data-tab="mendesak" onclick="bukaTabMendesak()">
         <span class="nav-icon">⏱️</span>
         <span>Mendesak</span>
       </button>
-      <button class="nav-add" onclick="bukaModal()" title="Tambah Data">＋</button>
       <button class="nav-item" data-tab="keluarga" onclick="pindahTab('keluarga')">
         <span class="nav-icon">👨‍👩‍👧</span>
         <span>Keluarga</span>
@@ -703,6 +707,48 @@
         <div class="form-group">
           <label>Nama Lengkap *</label>
           <input type="text" id="f-nama" required placeholder="Contoh: Siti Aminah">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Hubungan</label>
+            <select id="f-hubungan">
+              <option value="Suami">Suami</option>
+              <option value="Istri">Istri</option>
+              <option value="Anak">Anak</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Gol. Darah</label>
+            <select id="f-goldarah">
+              <option value="-">-</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="AB">AB</option>
+              <option value="O">O</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>NIK (16 Digit)</label>
+          <input type="text" id="f-nik" inputmode="numeric" placeholder="3171...">
+        </div>
+        <div class="form-group">
+          <label>No. BPJS</label>
+          <input type="text" id="f-bpjs" inputmode="numeric" placeholder="0001...">
+        </div>
+        <div class="form-group">
+          <label>Tanggal Lahir</label>
+          <input type="text" id="f-tgl" placeholder="Contoh: 15/08/1985">
+        </div>
+        <div class="form-group">
+          <label>Link Scan Dokumen (Google Drive)</label>
+          <input type="url" id="f-link" placeholder="https://drive.google.com/...">
+        </div>
+        <button type="submit" class="btn-submit-form" id="btn-simpan">Simpan Anggota</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL PENGATURAN -->
   <div class="modal-overlay" id="modal-pengaturan">
     <div class="modal-sheet">
@@ -770,6 +816,7 @@
     let semuaData = [];
     let semuaDokumen = [];
     let filterKategori = '';
+    let modeMendesakOnly = false;
     let infoKeluarga = { namaKeluarga: 'Keluarga', noKK: '' };
     let isCheckingPin = false;
     let editDokRow = null;
@@ -890,106 +937,52 @@
 
     function pindahTab(nama) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + nama).classList.add('active');
+      const targetTab = nama === 'dokumen' ? 'mendesak' : nama;
+      document.getElementById('tab-' + targetTab).classList.add('active');
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === nama);
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function hitungSisaHari(tglStr) {
-      if (!tglStr) return null;
-      const target = new Date(tglStr);
-      if (isNaN(target.getTime())) return null;
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      target.setHours(0, 0, 0, 0);
-      return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
-    }
-
-    function renderKartuDokumen(dok) {
-      const sisa = hitungSisaHari(dok.tglBerlaku);
-      let badgeHtml = `<span class="doc-badge">Berlaku seumur hidup</span>`;
-      let ringHtml = `
-        <div class="countdown-ring" style="--ring-color: var(--sage); --pct: 100;">
-          <div class="countdown-inner"><strong>∞</strong><span>hidup</span></div>
-        </div>`;
-
-      if (sisa !== null) {
-        const pct = Math.max(8, Math.min(100, Math.round((sisa / 365) * 100)));
-        let color = 'var(--primary)';
-        let badgeCls = '';
-        let label = `${sisa} hari lagi`;
-        if (sisa < 0) {
-          color = 'var(--danger)'; badgeCls = 'danger'; label = `Lewat ${Math.abs(sisa)} hari`;
-        } else if (sisa <= 60) {
-          color = 'var(--warn)'; badgeCls = 'warn';
-        }
-        badgeHtml = `<span class="doc-badge ${badgeCls}">${label} • ${dok.tglBerlaku}</span>`;
-        ringHtml = `
-          <div class="countdown-ring" style="--ring-color: ${color}; --pct: ${pct};">
-            <div class="countdown-inner"><strong>${sisa < 0 ? '!' : sisa}</strong><span>hari</span></div>
-          </div>`;
-      }
-
-      const katObj = KATEGORI_LIST.find(k => k.key.toLowerCase() === (dok.kategori || '').toLowerCase());
-      const icon = katObj ? katObj.icon : '📄';
-      const clickAttr = dok.linkDokumen ? `onclick="window.open('${dok.linkDokumen}', '_blank')" style="cursor:pointer;"` : '';
-
-      return `
-        <div class="doc-card">
-          <div class="doc-thumb" ${clickAttr}>${icon}</div>
-          <div class="doc-info" ${clickAttr}>
-            <h4>${dok.nama}</h4>
-            <p>${dok.pemilik} · ${dok.kategori}</p>
-            ${badgeHtml}
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            <button class="btn-edit-mini" onclick="editDokumen(${dok.rowIndex})" title="Edit">✏️</button>
-            <button class="btn-edit-mini" onclick="mintaHapus('dok', ${dok.rowIndex}, '${(dok.nama || '').replace(/'/g, "\\'")}')" title="Hapus">🗑️</button>
-          </div>
-          ${ringHtml}
-        </div>
-      `;
-    }
-
-    function renderBento() {
-      const grid = document.getElementById('bento-grid');
-      grid.innerHTML = KATEGORI_LIST.map(kat => {
-        const count = semuaDokumen.filter(d => (d.kategori || '').toLowerCase() === kat.key.toLowerCase()).length;
-        return `
-          <div class="bento-card" onclick="bukaKategori('${kat.key}')">
-            <div class="bento-icon">${kat.icon}</div>
-            <div class="bento-info">
-              <h4>${kat.key}</h4>
-              <span>${count} dokumen</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function bukaKategori(kat) {
-      filterKategori = kat;
-      document.getElementById('judul-dokumen').textContent = 'Kategori: ' + kat;
-      document.getElementById('btn-reset-kat').style.display = 'inline';
-      renderDokumen();
-      pindahTab('mendesak');
-    }
-
-    function resetFilterKategori() {
+    function bukaSemuaDokumen() {
+      modeMendesakOnly = false;
       filterKategori = '';
       document.getElementById('judul-dokumen').textContent = 'Semua Dokumen';
       document.getElementById('btn-reset-kat').style.display = 'none';
       renderDokumen();
+      pindahTab('dokumen');
+    }
+
+    function bukaTabMendesak() {
+      modeMendesakOnly = true;
+      filterKategori = '';
+      document.getElementById('judul-dokumen').textContent = 'Paling Mendesak (Jatuh Tempo)';
+      document.getElementById('btn-reset-kat').style.display = 'none';
+      renderDokumen();
+      pindahTab('mendesak');
+    }
+    function bukaKategori(kat) {
+      modeMendesakOnly = false;
+      filterKategori = kat;
+      document.getElementById('judul-dokumen').textContent = 'Kategori: ' + kat;
+      document.getElementById('btn-reset-kat').style.display = 'inline';
+      renderDokumen();
+      pindahTab('dokumen');
+    }
+
+    function resetFilterKategori() {
+      bukaSemuaDokumen();
     }
 
     function renderDokumen() {
       const q = document.getElementById('search-input').value.toLowerCase();
       let list = semuaDokumen.filter(d => {
+        const sisa = hitungSisaHari(d.tglBerlaku);
+        const cocokMode = !modeMendesakOnly || sisa !== null;
         const cocokKat = !filterKategori || (d.kategori || '').toLowerCase() === filterKategori.toLowerCase();
         const cocokCari = !q || d.nama.toLowerCase().includes(q) || d.pemilik.toLowerCase().includes(q) || d.kategori.toLowerCase().includes(q);
-        return cocokKat && cocokCari;
+        return cocokMode && cocokKat && cocokCari;
       });
 
       // Urutkan yang punya sisa hari paling dekat di atas
